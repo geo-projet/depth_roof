@@ -1,0 +1,93 @@
+# Configuration du projet d'estimation de l'épaisseur de neige sur toiture.
+# Toutes les coordonnées de ROI sont en pixels de l'image pleine résolution
+# (1920x1080) de l'image de référence. Utiliser `python -m src.roi_tool` pour
+# les visualiser (--preview) ou les redessiner (--set).
+
+paths:
+  images_dir: "C:/Users/germ2201/OneDrive - USherbrooke/Images/toit_hilton_pi1"
+  noon_dir: data/noon
+  results_dir: results
+  model_dir: models
+  ground_truth: ground_truth.csv   # optionnel : colonnes date,snow_depth_cm
+
+selection:
+  target_time: "12:00"
+  window_minutes: 30
+
+model:
+  variant: int8        # fp32 | fp16 | int8 (int8 recommandé sur Raspberry Pi 5)
+  input_size: 518      # côté court en entrée (multiple de 14) ; 392 ou 308 = plus rapide
+  threads: null        # null = auto ; 4 sur Pi 5
+  use_gpu: false
+
+camera:
+  hfov_deg: 66.0       # champ horizontal (Pi Camera Module 3 standard : 66°, grand-angle : 102°)
+
+# Image sans (ou avec peu de) neige sur la zone de gravier : sert à définir le
+# plan du toit et la carte de profondeur de référence.
+reference:
+  image: "C:/Users/germ2201/OneDrive - USherbrooke/Images/toit_hilton_pi1/photo_cap1_20251115115926.jpg"
+
+# Mise à l'échelle métrique.
+#  - point_height : hauteur réelle (m) au-dessus du toit des pixels de `roi`
+#  - camera_height : hauteur réelle (m) de la caméra au-dessus du toit
+# ⚠ VALEUR À MESURER SUR PLACE : haut du boîtier de la thermopompe de droite
+#   (poutres de bois comprises) par rapport au gravier.
+scale:
+  type: point_height
+  height_m: 1.10
+  roi:
+    - [[1090, 360], [1380, 352], [1380, 378], [1090, 386]]
+
+registration:
+  enabled: true
+
+# Neige = peu saturée et plus claire que v_rel_min x (luminosité médiane du mur).
+# Sur la série : gravier ≈ 0.3 x mur, neige ≈ 1.3–2 x mur.
+snow_mask:
+  v_rel_min: 0.8
+  s_max: 60
+  shadow_v_rel_min: 0.6
+  shadow_s_max: 90
+  v_min: 150          # seuil absolu, utilisé seulement si le mur n'est pas visible
+  open_kernel: 7
+
+# Rejet des images inexploitables (caméra déplacée, alignement aberrant).
+quality:
+  alpha_min: 0.5
+  alpha_max: 2.0
+
+measure:
+  min_snow_fraction: 0.3   # sous ce taux de neige dans la zone -> 0 cm
+  main_roi: center         # zone comparée aux mesures terrain
+  vmax_cm: 60              # échelle de couleur des images de débogage
+
+rois:
+  # Gravier dégagé dans l'image de référence -> plan du toit.
+  roof_plane:
+    - [[450, 705], [740, 695], [760, 775], [1430, 768], [1900, 775], [1900, 905],
+       [1550, 895], [1200, 872], [900, 852], [620, 800], [450, 745]]
+  # Mur du bâtiment (plan vertical) -> contrainte toit ⟂ mur.
+  wall_plane:
+    - [[700, 100], [1440, 100], [1440, 330], [700, 330]]
+    - [[1650, 380], [1830, 380], [1830, 550], [1650, 550]]
+  # Zones qui ne changent pas avec la neige -> alignement des disparités.
+  static:
+    - [[700, 100], [1440, 100], [1440, 330], [700, 330]]
+    - [[1650, 380], [1830, 380], [1830, 550], [1650, 550]]
+    - [[568, 60], [640, 60], [640, 560], [568, 560]]
+    - [[795, 450], [1015, 450], [1015, 600], [795, 600]]
+    - [[1075, 430], [1385, 430], [1385, 620], [1075, 620]]
+  # Zone utilisée pour le recalage image (points ORB).
+  registration:
+    - [[555, 0], [1920, 0], [1920, 560], [555, 560]]
+  # Zones de mesure de la neige.
+  measure:
+    front:
+      - [[0, 905], [1090, 905], [1090, 1075], [0, 1075]]
+      - [[1270, 935], [1920, 935], [1920, 1075], [1270, 1075]]
+    center:
+      - [[450, 715], [740, 705], [760, 780], [1430, 775], [1900, 782], [1900, 900],
+         [1550, 892], [1200, 870], [900, 850], [620, 800], [450, 750]]
+    pump_base:
+      - [[740, 690], [1430, 700], [1430, 775], [740, 770]]

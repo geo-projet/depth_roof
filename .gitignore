@@ -1,0 +1,16 @@
+# Modèles ONNX (téléchargés automatiquement depuis Hugging Face)
+models/
+
+# Données et résultats générés
+data/
+results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Divers
+.claude/
+*.log

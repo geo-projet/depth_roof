@@ -1,0 +1,6 @@
+numpy>=1.24
+opencv-python-headless>=4.8   # sur PC avec roi_tool interactif : opencv-python
+onnxruntime>=1.17              # wheel ARM64 disponible pour Raspberry Pi 5
+pyyaml>=6.0
+matplotlib>=3.7
+huggingface_hub>=0.20
